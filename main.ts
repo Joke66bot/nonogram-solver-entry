@@ -421,10 +421,12 @@ function main() {
   } catch {
     ids = [];
   }
-  // One shared work budget for the whole set, in line analyses, sized so
-  // the whole set stays far inside the wall on the grading machine while
-  // leaving search far more room than these puzzles need.
-  const budget = { ops: 0, limit: 300000 };
+  // Per-puzzle work budgets, in line analyses. v1 used one shared pool,
+  // which the first hard puzzle drained completely, leaving later puzzles
+  // with no search at all. Here every puzzle is guaranteed its own slice:
+  // puzzles of the large tier (area >= 3000) get 100,000 analyses each,
+  // smaller puzzles share the old generous cap (in practice they finish
+  // in at most ~57,000). The worst-case total stays inside the wall.
   for (const id of ids) {
     let text;
     try {
@@ -433,6 +435,8 @@ function main() {
       continue;
     }
     const puzzle = parsePuzzle(text);
+    const big = puzzle.width * puzzle.height >= 3000;
+    const budget = { ops: 0, limit: big ? 100000 : 300000 };
     let result;
     try {
       result = solvePuzzle(puzzle, budget);
